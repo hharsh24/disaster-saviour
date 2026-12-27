@@ -1,0 +1,14 @@
+.git
+.venv
+__pycache__
+.pytest_cache
+tests
+test_dataset.zip
+*.onnx
+*.md
+
+# Never put secrets, accounts or photos inside an image
+*.db
+.env
+local_settings.json
+photos

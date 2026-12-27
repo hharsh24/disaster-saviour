@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Coordinator - Disaster Saviour</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="site-name" href="/">Disaster Saviour</a>
+    </header>
+
+    <main class="sign-in">
+        <form id="start-form" novalidate>
+            <h1>Start a rescue</h1>
+            <p class="message-error" role="alert" hidden></p>
+            <div class="field">
+                <label for="pass-key">Pass key for your teams</label>
+                <p class="hint" id="key-hint">Share this with your teams. You can change it.</p>
+                <input id="pass-key" name="pass_key" class="code" value="{{ suggested_key }}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="key-hint">
+            </div>
+            <div class="field">
+                <label for="new-name">Your name</label>
+                <input id="new-name" name="username" maxlength="30" autocomplete="username" autocapitalize="none">
+            </div>
+            <div class="field">
+                <label for="new-password">Your own password</label>
+                <p class="hint" id="password-hint">At least 8 characters. Do not share it. With it you can come back later.</p>
+                <input type="password" id="new-password" name="password" autocomplete="new-password" aria-describedby="password-hint">
+            </div>
+            <button class="button">Start</button>
+            <p>Did you start before? <button type="button" class="link-button" data-show="login-form">Sign in</button></p>
+        </form>
+
+        <form id="login-form" novalidate hidden>
+            <h1>Welcome back</h1>
+            <p class="message-error" role="alert" hidden></p>
+            <div class="field">
+                <label for="name">Your name</label>
+                <input id="name" name="username" autocomplete="username" autocapitalize="none">
+            </div>
+            <div class="field">
+                <label for="password">Your password</label>
+                <input type="password" id="password" name="password" autocomplete="current-password">
+            </div>
+            <button class="button">Sign in</button>
+            <p>First time? <button type="button" class="link-button" data-show="start-form">Start a rescue</button></p>
+        </form>
+    </main>
+
+    <script src="/static/common.js"></script>
+    <script src="/static/doors.js"></script>
+</body>
+</html>

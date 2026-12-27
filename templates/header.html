@@ -1,0 +1,12 @@
+{% set pages = [('/command', 'Command'), ('/zones', 'Zones'), ('/teams', 'Teams'), ('/upload', 'Add photo')] if person.is_coordinator
+             else [('/my-team', 'My job'), ('/upload', 'Add photo')] %}
+<header class="site-header">
+    <a class="site-name" href="{{ person.first_page }}">Disaster Saviour</a>
+    <nav>
+        {% for address, name in pages %}
+        <a href="{{ address }}"{% if address == request.url.path %} aria-current="page"{% endif %}>{{ name }}</a>
+        {% endfor %}
+    </nav>
+    <span class="signed-in">{{ person.name }}</span>
+    <button class="link-button" onclick="signOut()">Sign out</button>
+</header>

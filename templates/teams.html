@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Teams - Disaster Saviour</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="dashboard">
+    {% include "header.html" %}
+
+    <div class="summary">
+        <h1 id="summary-text">Loading</h1>
+        <p id="status" class="status" role="status"></p>
+    </div>
+    <p id="problem" class="message-error" role="alert" hidden></p>
+    <p id="ai-problem" class="message-error" role="alert" hidden>The AI is not working right now, so new photos cannot be checked. Everything else still works.</p>
+
+    <main class="workspace">
+        <div class="zone-panel">
+            <section class="decision">
+                <h2>Let your teams in</h2>
+                {% include "pass_key.html" %}
+                <details class="type-place">
+                    <summary>Does a stranger have the key? Change it</summary>
+                    <form id="key-form" class="search-row" novalidate>
+                        <input id="new-key" aria-label="New pass key" placeholder="New pass key" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false">
+                        <button class="button-plain">Change</button>
+                    </form>
+                    <p class="hint">Teams that already joined stay in. Remove the ones you do not know.</p>
+                </details>
+            </section>
+
+            <section id="teams-part" hidden>
+                <h2>Your teams</h2>
+                <ul class="zone-list" id="teams"></ul>
+            </section>
+
+            <details class="add-team">
+                <summary>Add a team that has no phone</summary>
+                <form id="team-form" class="panel-form" novalidate>
+                    <p id="form-error" class="message-error" role="alert" hidden></p>
+                    <div class="field">
+                        <label for="name">Team name</label>
+                        <input id="name" maxlength="30" autocomplete="off">
+                    </div>
+                    <div class="field">
+                        <label for="carries">How many people can it save in one trip?</label>
+                        <input type="number" id="carries" min="1" max="500" value="6">
+                    </div>
+                    <div class="field">
+                        <p class="field-title">Where is it now?</p>
+                        <p class="hint">Click the map, or use one of these:</p>
+                        {% include "pick_place.html" %}
+                        {% include "type_place.html" %}
+                    </div>
+                    <button class="button" id="add-button">Add team</button>
+                </form>
+            </details>
+        </div>
+        <div class="map" id="map" aria-label="Map of zones and teams"></div>
+    </main>
+
+    <script src="/static/vendor/leaflet/leaflet.js"></script>
+    <script src="/static/common.js"></script>
+    <script src="/static/places.js"></script>
+    <script src="/static/pick_place.js"></script>
+    <script src="/static/coordinator.js"></script>
+    <script src="/static/teams.js"></script>
+</body>
+</html>

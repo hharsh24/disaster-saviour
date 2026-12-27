@@ -1,142 +1,86 @@
+"""Looks at a photo with the two YOLO models: one finds people, one finds damage."""
 import os
-import random
-import io
-import numpy as np
+import threading
+from pathlib import Path
 
-try:
-    import xgboost as xgb
-except ImportError:
-    xgb = None
+# Must be set before YOLO is imported. The app has to work without internet,
+# and it must not send usage data or install packages by itself.
+os.environ.setdefault('YOLO_OFFLINE', 'true')
+os.environ.setdefault('YOLO_AUTOINSTALL', 'false')
 
-from PIL import Image
-from ultralytics import YOLO
+MODELS_DIR = Path(__file__).resolve().parent.parent / 'models'
+MODEL_FILES = {'people': 'victim_model.pt', 'damage': 'disaster_model.pt'}
 
-VICTIM_MODEL_PATH   = os.path.join(os.path.dirname(__file__), '../models/victim_model.pt')
-DISASTER_MODEL_PATH = os.path.join(os.path.dirname(__file__), '../models/disaster_model.pt')
-XGBOOST_MODEL_PATH  = os.path.join(os.path.dirname(__file__), '../models/xgboost_priority.json')
+# How sure the AI must be before we believe it (0 to 1).
+PEOPLE_CONFIDENCE = 0.4
+DAMAGE_CONFIDENCE = 0.3
 
-victim_session = None
-disaster_session = None
-xgb_model = None
 
-SEVERITY_WEIGHTS = {
-    'minor_damage': 1, 'flood': 1,
-    'fire': 2, 'blocked_road': 2, 'damaged_building': 2,
-    'damage': 3, 'collapse': 3, 'earthquake': 3, 'landslide': 3,
-}
+class AiNotReady(Exception):
+    """The AI could not check the photo. This is NOT the same as finding nobody."""
 
-DISASTER_CLASSES = ['fire', 'flood', 'landslide', 'damaged_building', 'collapse']
+
+_models = {}
+_lock = threading.Lock()    # only one photo at a time: YOLO models cannot be shared safely
+_status = 'loading'
+
+
+def ai_status():
+    """'loading', 'ready' or 'failed'."""
+    return _status
+
 
 def load_models():
-    global victim_session, disaster_session, xgb_model
+    with _lock:
+        _load()
 
-    if xgb is not None and os.path.exists(XGBOOST_MODEL_PATH):
+
+def _load():
+    global _status
+    if _models:
+        return
+    try:
+        from ultralytics import YOLO
+        loaded = {}
+        for name, filename in MODEL_FILES.items():
+            path = MODELS_DIR / filename
+            if not path.exists():
+                raise FileNotFoundError(f'{path} is missing')
+            loaded[name] = YOLO(path)
+        _models.update(loaded)
+        _status = 'ready'
+        print('AI models are ready.')
+    except Exception as error:
+        _status = 'failed'
+        print(f'AI models could not load: {error}')
+
+
+def look_at_photo(image):
+    """Return every person and every kind of damage found in the photo.
+
+    Raises AiNotReady if the photo could not be checked.
+    """
+    with _lock:
+        _load()     # does nothing if loaded; tries again if it failed before
+        if not _models:
+            raise AiNotReady('The models are not loaded')
         try:
-            xgb_model = xgb.Booster()
-            xgb_model.load_model(XGBOOST_MODEL_PATH)
-            print('XGBoost loaded OK')
-        except Exception as e:
-            print(f'XGBoost failed: {e}')
+            return {
+                'people': _find(_models['people'], image, PEOPLE_CONFIDENCE),
+                'damage': _find(_models['damage'], image, DAMAGE_CONFIDENCE),
+            }
+        except Exception as error:
+            print(f'The AI failed on a photo: {error}')
+            raise AiNotReady(str(error)) from error
 
-    try:
-        if os.path.exists(VICTIM_MODEL_PATH):
-            victim_session = YOLO(VICTIM_MODEL_PATH)
-            print('Victim YOLO loaded OK')
-    except Exception as e:
-        print(f'Victim YOLO failed: {e}')
 
-    try:
-        if os.path.exists(DISASTER_MODEL_PATH):
-            disaster_session = YOLO(DISASTER_MODEL_PATH)
-            print('Disaster YOLO loaded OK')
-    except Exception as e:
-        print(f'Disaster YOLO failed: {e}')
-
-def predict_priority(victim_count, severity_score):
-    try:
-        if xgb_model:
-            X = np.array([[victim_count, severity_score]], dtype=np.float32)
-            pred = xgb_model.predict(xgb.DMatrix(X))[0]
-            return round(float(pred), 3)
-    except Exception:
-        pass
-    # Fallback normalizer to keep score in [0, 1] range for frontend percentage
-    norm_victim = min(victim_count, 10) / 10.0
-    norm_severity = min(severity_score, 2) / 2.0
-    return round(0.6 * norm_victim + 0.4 * norm_severity, 3)
-
-def run_inference(image_bytes: bytes):
-    victim_count = 0
-    victim_boxes = []
-    
-    # Process Image
-    try:
-        image = Image.open(io.BytesIO(image_bytes)).convert('RGB')
-    except Exception as e:
-        print('Image parsing failed')
-        return None
-
-    if victim_session:
-        try:
-            results = victim_session(image, conf=0.4, verbose=False)[0]
-            for box in results.boxes:
-                victim_count += 1
-                conf = float(box.conf[0])
-                b = box.xyxy[0].tolist()
-                victim_boxes.append({'xyxy': [b[0], b[1], b[2], b[3]], 'confidence': round(conf, 3)})
-            
-            # Basic NMS simulation (cap victims at reasonable max to avoid overlap duplicates in demo)
-            victim_count = min(victim_count, 8)
-            victim_boxes = victim_boxes[:victim_count]
-        except Exception as e:
-            print(f'Victim YOLO inference error: {e}')
-
-    disaster_detections = []
-    max_weight = 0
-
-    if disaster_session:
-        try:
-            results = disaster_session(image, conf=0.3, verbose=False)[0]
-            
-            best_conf = 0
-            best_cls = 0
-            best_box = [0,0,0,0]
-            
-            for box in results.boxes:
-                conf = float(box.conf[0])
-                if conf > best_conf:
-                    best_conf = conf
-                    best_cls = int(box.cls[0])
-                    b = box.xyxy[0].tolist()
-                    best_box = [b[0], b[1], b[2], b[3]]
-            
-            if best_conf > 0.3:
-                # Attempt to map to known names
-                try:
-                    cls_name = results.names[best_cls].lower()
-                except:
-                    cls_name = DISASTER_CLASSES[best_cls % len(DISASTER_CLASSES)]
-                    
-                disaster_detections.append({'class': cls_name, 'confidence': round(best_conf, 3), 'xyxy': best_box})
-                max_weight = max(max_weight, SEVERITY_WEIGHTS.get(cls_name, 1))
-        except Exception as e:
-            print(f'Disaster YOLO inference error: {e}')
-
-    if max_weight >= 3:
-        severity_label, severity_score = 'severe', 2
-    elif max_weight == 2:
-        severity_label, severity_score = 'moderate', 1
-    else:
-        severity_label, severity_score = 'minor', 0
-
-    priority_score = predict_priority(victim_count, severity_score)
-    priority_score = round(min(1.0, max(0.01, priority_score)), 3)
-
-    return {
-        'victim_count':        victim_count,
-        'victim_boxes':        victim_boxes,
-        'disaster_detections': disaster_detections,
-        'severity_label':      severity_label,
-        'severity_score':      severity_score,
-        'priority_score':      priority_score
-    }
+def _find(model, image, confidence):
+    result = model(image, conf=confidence, verbose=False)[0]
+    return [
+        {
+            'name': result.names[int(box.cls[0])].lower(),
+            'confidence': round(float(box.conf[0]), 3),
+            'box': [round(number, 1) for number in box.xyxy[0].tolist()],   # left, top, right, bottom
+        }
+        for box in result.boxes
+    ]

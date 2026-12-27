@@ -1,0 +1,6 @@
+<p class="pass-key"><span>Pass key</span> <strong class="code" id="pass-key"></strong></p>
+{% if address %}
+<p class="hint">Teams open <strong>{{ address }}</strong> on their phone, choose <strong>Rescue team</strong> and enter this key.</p>
+{% else %}
+<p class="hint">Teams choose <strong>Rescue team</strong> and enter this key. Right now only this computer can open the app. To let phones in, connect them to the same Wi-Fi or hotspot and start the app with <strong class="code">python main.py --share</strong></p>
+{% endif %}

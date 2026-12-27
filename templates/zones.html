@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zones - Disaster Saviour</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="dashboard">
+    {% include "header.html" %}
+
+    <div class="summary">
+        <h1 id="summary-text">Loading</h1>
+        <p id="status" class="status" role="status"></p>
+    </div>
+    <p id="problem" class="message-error" role="alert" hidden></p>
+    <p id="ai-problem" class="message-error" role="alert" hidden>The AI is not working right now, so new photos cannot be checked. Everything else still works.</p>
+
+    <main class="workspace">
+        <section class="zone-panel" aria-label="Zones">
+            <ul class="zone-list" id="zone-list"></ul>
+            <div class="empty" id="empty" hidden>
+                <p>No zone is waiting for help. Add a drone photo to check a new place.</p>
+                <a class="button" href="/upload">Add photo</a>
+            </div>
+            <details id="closed" hidden>
+                <summary id="closed-title"></summary>
+                <ul class="zone-list" id="closed-list"></ul>
+            </details>
+        </section>
+        <div class="map" id="map" aria-label="Map of zones"></div>
+    </main>
+
+    {% include "photos_dialog.html" %}
+
+    <script src="/static/vendor/leaflet/leaflet.js"></script>
+    <script src="/static/common.js"></script>
+    <script src="/static/places.js"></script>
+    <script src="/static/coordinator.js"></script>
+    <script src="/static/zones.js"></script>
+</body>
+</html>

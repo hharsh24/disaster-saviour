@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My job - Disaster Saviour</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    {% include "header.html" %}
+
+    <main class="narrow my-team">
+        <p id="status" class="status" role="status">Loading</p>
+        <p id="problem" class="message-error" role="alert" hidden></p>
+
+        <section id="job-part" aria-live="polite" hidden>
+            <h1 id="job-title"></h1>
+            <div id="job"></div>
+
+            <form id="saved-form" class="saved-form" novalidate hidden>
+                <label for="saved">How many people did you save?</label>
+                <input type="number" id="saved" min="0" max="10000" inputmode="numeric">
+                <div id="ask-left">
+                    <p class="field-title">Is anyone still there?</p>
+                    <div class="zone-actions">
+                        <button type="button" class="button" id="nobody-left">No, nobody is left</button>
+                        <button type="button" class="button" id="some-left">Yes</button>
+                    </div>
+                </div>
+                <div id="left-part" hidden>
+                    <label for="people-left">How many are still there?</label>
+                    <p class="hint">They stay on the list, so another team can go.</p>
+                    <input type="number" id="people-left" min="1" max="10000" inputmode="numeric">
+                    <button class="button">Save</button>
+                </div>
+                <button type="button" class="link-button" id="saved-cancel">Cancel</button>
+            </form>
+        </section>
+
+        <section id="place-part" hidden>
+            <h2>Where are you now?</h2>
+            <p class="hint">The nearest team is sent first, so keep this right. Click the map or use one of these. It is saved at once.</p>
+            {% include "pick_place.html" %}
+            <div class="map" id="map" aria-label="Map of your team and your job"></div>
+            {% include "type_place.html" %}
+        </section>
+    </main>
+
+    {% include "photos_dialog.html" %}
+
+    <script src="/static/vendor/leaflet/leaflet.js"></script>
+    <script src="/static/common.js"></script>
+    <script src="/static/places.js"></script>
+    <script src="/static/pick_place.js"></script>
+    <script src="/static/my_team.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Command - Disaster Saviour</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="dashboard decide">
+    {% include "header.html" %}
+
+    <div class="summary">
+        <h1 id="summary-text">Loading</h1>
+        <p id="status" class="status" role="status"></p>
+    </div>
+    <p id="problem" class="message-error" role="alert" hidden></p>
+    <p id="ai-problem" class="message-error" role="alert" hidden>The AI is not working right now, so new photos cannot be checked. Everything else still works.</p>
+    <ul class="counts" id="counts" aria-label="Zones by level, and people saved"></ul>
+
+    <main class="workspace">
+        <div class="zone-panel">
+            <section class="decision" aria-labelledby="decision-title">
+                <h2 id="decision-title">Suggested now</h2>
+                <div id="decision"></div>
+                <div id="share-key" hidden>{% include "pass_key.html" %}</div>
+                <ol class="zone-list" id="steps"></ol>
+            </section>
+
+            <section id="waiting-part" hidden>
+                <h2>No team left for these</h2>
+                <ul class="zone-list" id="waiting"></ul>
+            </section>
+
+            <section id="busy-part" hidden>
+                <h2>Teams at work</h2>
+                <ul class="zone-list" id="busy"></ul>
+            </section>
+
+            <section id="log-part" hidden>
+                <h2>What happened</h2>
+                <ul class="log" id="log"></ul>
+            </section>
+        </div>
+        <div class="map" id="map" aria-label="Map of zones and teams"></div>
+    </main>
+
+    {% include "photos_dialog.html" %}
+
+    <script src="/static/vendor/leaflet/leaflet.js"></script>
+    <script src="/static/common.js"></script>
+    <script src="/static/places.js"></script>
+    <script src="/static/coordinator.js"></script>
+    <script src="/static/command.js"></script>
+</body>
+</html>

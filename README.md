@@ -1,131 +1,107 @@
-# 🚨 Disaster Saviour — AI-Powered Drone Disaster Response App
+# Disaster Saviour
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![XGBoost](https://img.shields.io/badge/XGBoost-orange?style=flat)](https://xgboost.readthedocs.io/)
+When a flood or a landslide hits, there are always more people waiting than teams to save them.
+Someone has to decide who gets help first, in minutes, with people's lives on the line.
+Nobody thinks clearly under that kind of pressure.
 
-**Disaster Saviour** is a single-server, offline-first emergency coordination platform built for rapid deployment. Designed for hackathons and search-and-rescue operations, it processes drone telemetry and images locally to detect victims, classify disaster severity, rank rescue priority using AI, and coordinate real-time dispatch on an interactive map.
+We built Disaster Saviour to help that person. It looks at drone photos, finds people and damage,
+and suggests which rescue team should go where first. It also tells you why.
+**The final decision is always made by a human.**
 
----
+![The Command page: the suggestion on the left, the map with places and teams on the right](docs/command-page.jpg)
 
-## 🛠️ Tech Stack & Key Design Choices
+*An example with made-up places and teams.*
 
-| Layer | Choice | Rationale |
-| :--- | :--- | :--- |
-| **Backend** | **FastAPI** | Single-server ASGI framework that handles API routes and directly serves the static HTML/CSS/JS frontend. |
-| **Database** | **SQLite + SQLAlchemy ORM** | Zero-setup database. A single-file SQLite database (`disaster_app.db`) that operates fully offline without cloud dependencies. |
-| **Security & Auth** | **Session Cookies & Passlib** | Secure session-cookie authentication using Starlette's `SessionMiddleware` and `bcrypt` password hashing. |
-| **Machine Learning** | **Ultralytics YOLO + XGBoost** | Local PyTorch inference with Ultralytics for YOLO models (Victim + Disaster) and a priority scoring XGBoost Regressor. |
-| **Frontend** | **Vanilla HTML5 / CSS3 / Leaflet.js** | Premium, dark-themed responsive design featuring Leaflet maps, custom markers, custom CSS animations, and zero-build setup. |
+## How it works
 
----
+1. The **coordinator** starts a rescue and gets a pass key for the teams.
+2. Each **rescue team** enters the pass key on its phone and types its name.
+3. Someone adds drone photos. The AI looks for people, fire, floods, landslides and damaged buildings.
+4. Every place gets a score from 0 to 100, from Low to Critical.
+5. The app suggests: "Send Boat 2 to zone 1?" The coordinator decides.
+6. The team saves the people, presses **We saved them**, and is ready for the next job.
 
-## 🚀 Key Features
+## Why a human decides
 
-*   **🔒 Secure Multi-Operator Portal:** Includes an operators-only signup and login screen styled with dynamic particle effects.
-*   **👥 Active Operator Panel:** A live-polling panel that shows all currently logged-in operators and active sessions.
-*   **🛰️ Drone Telemetry Upload:** Upload drone images and target coordinates. Features **EXIF GPS auto-detection** which falls back to a map picker if GPS metadata is missing.
-*   **🧠 Dual PyTorch Model Inference:**
-    *   **Victim Model:** Detects human victims at a `0.4` confidence threshold.
-    *   **Disaster Model:** Detects damage categories (`fire`, `flood`, `landslide`, `damaged_building`, `collapse`) and resolves weights dynamically.
-*   **📊 XGBoost Priority Ranking:** Computes real-time rescue priority scores using a custom regression model trained on features: `[victim_count, severity_score]`.
-*   **🗺️ Live Command Center Map:** Updates dynamically via JS polling (every 4 seconds) to show color-coded severity markers (Critical, High, Medium, Low) and rescue logs.
+The AI makes mistakes. It also doesn't know that a bridge is broken or that a team is tired.
+So the app never sends anyone by itself. The coordinator can say yes, choose another team,
+correct what the AI saw, or mark a false alarm. The app keeps a record of who decided what.
 
----
+## Try it yourself
 
-## 📁 Project Structure
+You need Python 3.12.
 
-```text
-disaster-saviour/
-├── ARCHITECTURE.md          ← Core architecture design and development prompts
-├── Dockerfile               ← Containerization configuration
-├── LICENSE                  ← MIT open-source license file
-├── main.py                  ← FastAPI backend, database seed, and API endpoints
-├── auth.py                  ← Authentication routes, password hashing, and sessions
-├── database.py              ← SQLAlchemy engine & SQLite setup
-├── models_db.py             ← SQLAlchemy database schemas (User, Zone, LoginSession)
-├── requirements.txt         ← Python dependencies list
-├── ml/
-│   ├── exif_utils.py        ← Extracts GPS metadata from uploaded drone images
-│   ├── inference.py         ← Loads PyTorch models and XGBoost, runs predictions
-│   └── train_xgboost.py     ← Script to generate synthetic data and train priority ranker
-├── models/
-│   ├── victim_model.pt      ← Victim Detection YOLO model (PyTorch format)
-│   ├── disaster_model.pt    ← Disaster Severity YOLO model (PyTorch format)
-│   └── xgboost_priority.json← Trained XGBoost priority model
-├── templates/
-│   ├── login.html           ← Login & signup view with canvas particle effect
-│   ├── dashboard.html       ← Main command center Leaflet map & zone lists
-│   └── upload.html          ← Telemetry upload & location picker
-└── static/
-    ├── style.css            ← Modern layout stylesheet
-    └── dashboard.js         ← Interactive map layers, card rendering, and polling
-```
-
----
-
-## 🛸 Quickstart Guide
-
-Ensure you have Python 3.8+ installed on your system.
-
-### 1. Clone & Navigate
 ```bash
-git clone <repository-url>
+git clone https://github.com/hharsh24/disaster-saviour.git
 cd disaster-saviour
-```
-
-### 2. Install Dependencies
-```bash
 pip install -r requirements.txt
+python main.py
 ```
 
-### 3. Train the Priority Regressor
-Generate the synthetic priority dataset and train the XGBoost model by running:
-```bash
-python ml/train_xgboost.py
-```
-*This output will be saved directly to `models/xgboost_priority.json`.*
+1. Open http://localhost:8000 and choose **Coordinator**.
+2. Add a few photos. If you have none, use some from `test_dataset.zip`.
+3. Open a private window, choose **Rescue team**, and enter your pass key.
+4. Go back to the Command page and make your first decision.
 
-### 4. Run the Server
-Launch the application locally with auto-reload:
-```bash
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-```
+To let phones on the same Wi-Fi join, start it with `python main.py --share`.
+Use a Wi-Fi with a password, because everyone on it can open the first page.
 
-### 5. Access the Platform
-Open your browser and navigate to:
-```text
-http://localhost:8000
-```
-* **Default Operator ID:** `admin`
-* **Default Access Code:** `admin`
+## How a place gets its score
 
----
+We wanted a rule that anyone can check by hand, so there is no hidden maths.
 
-## 🔮 Machine Learning Pipeline Details
+| What the AI sees | Points |
+| :--- | :--- |
+| 1 person | 30 |
+| 2 people | 40 |
+| 10 people | 54.5 |
+| Fire, flood or damaged building | + 25 |
+| Landslide | + 40 |
 
-The system calculates rescue priority scores through a multi-stage ML pipeline:
+70 or more is **Critical**, 50 is **High**, 25 is **Medium**, and the rest is **Low**.
+More people always means more points, but never more than 60.
 
-```mermaid
-graph TD
-    A[Drone Image Upload] --> B[PyTorch Victim Detection]
-    A[Drone Image Upload] --> C[PyTorch Disaster Detection]
-    B -->|Victim Count| D[Inference Engine]
-    C -->|Max Severity Weight| D
-    D -->|Feature Vector| E[XGBoost Priority Regressor]
-    E -->|Priority Score| F[SQLite Zone DB]
-    F -->|Live Polling| G[Command Center Map]
-```
+## No internet? It still works
 
-1. **Victim Count Feature:** Computed from `victim_model.pt` using detected boxes with confidence `> 0.4`.
-2. **Disaster Severity Score Feature:** Computed from class detections in `disaster_model.pt` mapped to pre-configured severity weights:
-   * **Minor (0):** `flood` (1), `minor_damage` (1)
-   * **Moderate (1):** `fire` (2), `blocked_road` (2), `damaged_building` (2)
-   * **Severe (2):** `damage` (3), `collapse` (3), `landslide` (3), `earthquake` (3)
-3. **XGBoost Inference:** Predicts priority on a scale of `0.0` to `10.0` using the trained booster.
+After a disaster the network is often down. The AI, the scores, the suggestions and the teams all work
+without internet. The phones only need the Wi-Fi or hotspot of the coordinator's computer.
 
----
+Only the street map, the place search and the Google Maps button need internet. Without it, the map shows
+a simple grid with your places and teams.
 
-## 📄 License
+## How good is it?
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+We would rather be honest than impressive.
+
+- We tested the AI on 300 photos. It missed 36 of 225 disaster photos.
+- It gave a false alarm on 46 of 75 normal photos. This is its biggest weakness.
+- In 1,000 made-up disasters, our plan found a seat for 46% of the people. Helping in the order of the reports
+  found one for 28%. The disasters are random numbers, so this tests our rules, not real life.
+
+**This is a prototype. It does not contact any rescue service. For an emergency in India, call 112.**
+
+## What we want to do next
+
+- Train the AI with more normal photos, so it raises fewer false alarms.
+- Measure how well it counts people.
+- Teach the plan about roads, and about the difference between a boat and an ambulance.
+- Try it with real phones, outside.
+
+## Want to know more?
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): how it works inside, all test results, and what each file does
+- [CHANGES.md](CHANGES.md): what we changed, why, and where our ideas came from
+
+To run the 140 tests: `pip install -r requirements-dev.txt`, then `python -m pytest`.
+
+## Team
+
+This started as a hackathon project by
+[hharsh24](https://github.com/hharsh24),
+[Satyam Gupta](https://github.com/isatyam18) and
+[Somehowlostwithin](https://github.com/Somehowlostwithin).
+
+## License
+
+Our code is under the [MIT License](LICENSE). The AI uses [Ultralytics YOLO](https://github.com/ultralytics/ultralytics),
+which has its own license (AGPL-3.0). Please read it before you use this in a paid or closed product.
